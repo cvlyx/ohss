@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OHSS - Enhanced HSA Dashboard</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.6.0/flowbite.min.css" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {"50":"#eff6ff","100":"#dbeafe","200":"#bfdbfe","300":"#93c5fd","400":"#60a5fa","500":"#3b82f6","600":"#2563eb","700":"#1d4ed8","800":"#1e40af","900":"#1e3a8a"},
+                        success: {"50":"#f0fdf4","100":"#dcfce7","200":"#bbf7d0","300":"#86efac","400":"#4ade80","500":"#22c55e","600":"#16a34a","700":"#15803d","800":"#166534","900":"#14532d"},
+                        warning: {"50":"#fffbeb","100":"#fef3c7","200":"#fde68a","300":"#fcd34d","400":"#fbbf24","500":"#f59e0b","600":"#d97706","700":"#b45309","800":"#92400e","900":"#78350f"},
+                        danger: {"50":"#fef2f2","100":"#fee2e2","200":"#fecaca","300":"#fca5a5","400":"#f87171","500":"#ef4444","600":"#dc2626","700":"#b91c1c","800":"#991b1b","900":"#7f1d1d"}
+                    },
+                    animation: {
+                        'fade-in': 'fadeIn 0.5s ease-in-out',
+                        'slide-in': 'slideIn 0.3s ease-out',
+                        'pulse-slow': 'pulse 3s infinite',
+                        'bounce-slow': 'bounce 2s infinite'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        },
+                        slideIn: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(0)' }
+                        }
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .dark .stat-card {
+            background: linear-gradient(135deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 100%);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .pulse-ring {
+            animation: pulse-ring 2s infinite;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.33); }
+            80%, 100% { opacity: 0; }
+        }
+        .notification-dot {
+            animation: pulse 2s infinite;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .dark .glass-effect {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+    <!-- Enhanced Header -->
+    <nav class="fixed top-0 z-50 w-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-700">
+        <div class="px-3 py-3 lg:px-5 lg:pl-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center justify-start">
+                    <a href="hsa_dashboard.html" class="flex ml-2 md:mr-24">
+                        <i class="fas fa-heartbeat text-2xl text-primary-600 mr-2"></i>
+                        <span class="self-center text-xl font-bold sm:text-2xl whitespace-nowrap dark:text-white gradient-text">OHSS</span>
+                    </a>
+                    <div class="hidden md:block ml-4">
+                        <span class="bg-primary-100 text-primary-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-primary-900 dark:text-primary-300">
+                            Health Surveillance Assistant
+                        </span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="relative hidden md:block">
+                        <div class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none">
+                            <i class="fas fa-search text-gray-400"></i>
+                        </div>
+                        <input type="text" id="global-search" class="block w-64 p-2 pl-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-primary-500 focus:border-primary-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white" placeholder="Search cases, alerts...">
+                    </div>
+                    <button type="button" id="refresh-btn" class="p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-all duration-200">
+                        <i class="fas fa-sync-alt" id="refresh-icon"></i>
+                    </button>
+                    <button type="button" id="theme-toggle" class="p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-all duration-200">
+                        <i class="fas fa-moon dark:hidden"></i>
+                        <i class="fas fa-sun hidden dark:block"></i>
+                    </button>
+                    <button type="button" class="relative p-2 text-gray-500 rounded-lg hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-700 transition-all duration-200" data-dropdown-toggle="notification-dropdown">
+                        <i class="fas fa-bell"></i>
+                        <span class="absolute -top-1 -right-1 inline-flex items-center justify-center px-2 py-1 text-xs font-bold leading-none text-red-100 bg-red-600 rounded-full notification-dot" id="alert-count"></span>
+                    </button>
+                    <div id="notification-dropdown" class="z-50 hidden my-4 text-base list-none bg-white divide-y divide-gray-100 rounded-lg shadow-lg dark:bg-gray-700 dark:divide-gray-600 w-80">
+                        <div class="px-4 py-3 text-sm text-gray-900 dark:text-white border-b">
+                            <div class="font-medium">Recent Alerts</div>
+                        </div>
+                        <div class="py-2 max-h-64 overflow-y-auto" id="recent-alerts"></div>
+                    </div>
+                    <button type="button" class="flex text-sm bg-gray-800 rounded-full focus:ring-4 focus:ring-gray-300 dark:focus:ring-gray-600" data-dropdown-toggle="dropdown-user">
+                        <img class="w-8 h-8 rounded-full" src="https://flowbite.com/docs/images/people/profile-picture-5.jpg" alt="user photo">
+                    </button>
+                    <div class="z-50 hidden my-4 text-base list-none bg-white divide-y divide-gray-100 rounded shadow dark:bg-gray-700 dark:divide-gray-600" id="dropdown-user">
+                        <div class="px-4 py-3">
+                            <p class="text-sm text-gray-900 dark:text-white" id="user-name"></p>
+                            <p class="text-sm font-medium text-gray-900 truncate dark:text-gray-300" id="user-email"></p>
+                        </div>
+                        <ul class="py-1">
+                            <li><a href="system_settings.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600"><i class="fas fa-cog mr-2"></i>Settings</a></li>
+                            <li><a href="#" onclick="logout()" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-600"><i class="fas fa-sign-out-alt mr-2"></i>Sign out</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    <div class="flex pt-16 overflow-hidden bg-gray-50 dark:bg-gray-900">
+        <aside id="sidebar-menu" class="fixed top-0 left-0 z-40 w-64 h-screen pt-14 transition-transform -translate-x-full bg-white/80 dark:bg-gray-800/80 backdrop-blur-md border-r border-gray-200 dark:border-gray-700 md:translate-x-0">
+            <div class="h-full px-3 py-4 overflow-y-auto">
+                <ul class="space-y-2 font-medium">
+                    <li>
+                        <a href="hsa_dashboard.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200 bg-primary-50 dark:bg-primary-900 border-r-4 border-primary-500">
+                            <i class="fas fa-tachometer-alt text-primary-500"></i>
+                            <span class="ml-3">Dashboard</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="case_registration.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200">
+                            <i class="fas fa-user-plus text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white"></i>
+                            <span class="ml-3">Case Registration</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="disease_mapping.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200">
+                            <i class="fas fa-map-marked-alt text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white"></i>
+                            <span class="ml-3">Disease Mapping</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="lab_results.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200">
+                            <i class="fas fa-flask text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white"></i>
+                            <span class="ml-3">Lab Results</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="alerts.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200">
+                            <i class="fas fa-exclamation-triangle text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white"></i>
+                            <span class="ml-3">Alerts & Notifications</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="reports.html" class="flex items-center p-3 text-gray-900 rounded-lg dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 group transition-all duration-200">
+                            <i class="fas fa-chart-bar text-gray-500 group-hover:text-gray-900 dark:group-hover:text-white"></i>
+                            <span class="ml-3">Reports</span>
+                        </a>
+                    </li>
+                </ul>
+                <div class="mt-8 p-4 bg-gradient-to-r from-primary-500 to-primary-600 rounded-lg text-white">
+                    <h4 class="font-semibold mb-2">Quick Actions</h4>
+                    <div class="space-y-2">
+                        <a href="case_registration.html" class="block text-left text-sm hover:bg-white/20 p-2 rounded transition-colors">
+                            <i class="fas fa-plus mr-2"></i>New Case
+                        </a>
+                        <a href="alerts.html" class="block text-left text-sm hover:bg-white/20 p-2 rounded transition-colors">
+                            <i class="fas fa-bell mr-2"></i>Create Alert
+                        </a>
+                        <a href="reports.html" class="block text-left text-sm hover:bg-white/20 p-2 rounded transition-colors">
+                            <i class="fas fa-download mr-2"></i>Export Data
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        <main class="relative w-full h-full overflow-y-auto bg-gray-50 dark:bg-gray-900 lg:ml-64">
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">Enhanced HSA Dashboard</h1>
+                        <p class="text-gray-600 dark:text-gray-400 mt-1">Real-time health surveillance monitoring</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <a href="reports.html" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors duration-200">
+                            <i class="fas fa-download mr-2"></i>Export Report
+                        </a>
+                        <a href="case_registration.html" class="px-4 py-2 bg-success-600 text-white rounded-lg hover:bg-success-700 transition-colors duration-200">
+                            <i class="fas fa-plus mr-2"></i>New Case
+                        </a>
+                    </div>
+                </div>
+                <div id="loading" class="text-center text-gray-500 dark:text-gray-400 py-8">
+                    <div class="loading-spinner mx-auto mb-4"></div>
+                    <p>Loading enhanced dashboard data...</p>
+                </div>
+                <div id="dashboard" class="space-y-6" style="display: none;">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="stat-card rounded-xl p-6 card-hover animate-fade-in">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">Total Cases</p>
+                                    <p class="text-3xl font-bold text-gray-900 dark:text-white mt-2" id="total-cases"></p>
+                                    <div class="flex items-center mt-2">
+                                        <i class="fas fa-arrow-up text-success-500 text-sm mr-1"></i>
+                                        <span class="text-success-500 text-sm font-medium" id="total-cases-trend"></span>
+                                        <span class="text-gray-500 text-sm ml-1">from last month</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-primary-100 dark:bg-primary-900 rounded-full">
+                                    <i class="fas fa-users text-primary-600 dark:text-primary-400 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-primary-600 h-2 rounded-full" id="total-cases-bar"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card rounded-xl p-6 card-hover animate-fade-in" style="animation-delay: 0.1s">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">Active Cases</p>
+                                    <p class="text-3xl font-bold text-warning-600 dark:text-warning-400 mt-2" id="active-cases"></p>
+                                    <div class="flex items-center mt-2">
+                                        <i class="fas fa-arrow-up text-warning-500 text-sm mr-1"></i>
+                                        <span class="text-warning-500 text-sm font-medium" id="active-cases-trend"></span>
+                                        <span class="text-gray-500 text-sm ml-1">from last week</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-warning-100 dark:bg-warning-900 rounded-full">
+                                    <i class="fas fa-exclamation-circle text-warning-600 dark:text-warning-400 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-warning-600 h-2 rounded-full" id="active-cases-bar"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card rounded-xl p-6 card-hover animate-fade-in" style="animation-delay: 0.2s">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">Active Alerts</p>
+                                    <p class="text-3xl font-bold text-danger-600 dark:text-danger-400 mt-2" id="active-alerts"></p>
+                                    <div class="flex items-center mt-2">
+                                        <i class="fas fa-arrow-up text-danger-500 text-sm mr-1"></i>
+                                        <span class="text-danger-500 text-sm font-medium" id="active-alerts-trend"></span>
+                                        <span class="text-gray-500 text-sm ml-1">new today</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-danger-100 dark:bg-danger-900 rounded-full">
+                                    <i class="fas fa-bell text-danger-600 dark:text-danger-400 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-danger-600 h-2 rounded-full" id="active-alerts-bar"></div>
+                            </div>
+                        </div>
+                        <div class="stat-card rounded-xl p-6 card-hover animate-fade-in" style="animation-delay: 0.3s">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-wide">Lab Results</p>
+                                    <p class="text-3xl font-bold text-success-600 dark:text-success-400 mt-2" id="lab-results"></p>
+                                    <div class="flex items-center mt-2">
+                                        <span class="text-warning-500 text-sm font-medium" id="pending-lab-results"></span>
+                                        <span class="text-gray-500 text-sm ml-1">pending</span>
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-success-100 dark:bg-success-900 rounded-full">
+                                    <i class="fas fa-flask text-success-600 dark:text-success-400 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                                <div class="bg-success-600 h-2 rounded-full" id="lab-results-bar"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                    <i class="fas fa-chart-pie text-primary-500 mr-2"></i>
+                                    Disease Distribution
+                                </h3>
+                                <div class="flex space-x-2">
+                                    <button class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                        <i class="fas fa-expand-arrows-alt"></i>
+                                    </button>
+                                    <button class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
+                                        <i class="fas fa-download"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="diseaseChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                    <i class="fas fa-chart-line text-success-500 mr-2"></i>
+                                    Cases Trend
+                                </h3>
+                                <div class="flex space-x-2">
+                                    <select id="trend-period" class="text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                                        <option value="Last 7 days">Last 7 days</option>
+                                        <option value="Last 30 days">Last 30 days</option>
+                                        <option value="Last 3 months">Last 3 months</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="trendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg card-hover">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                <i class="fas fa-map-marked-alt text-warning-500 mr-2"></i>
+                                Geographic Distribution
+                            </h3>
+                            <div class="flex space-x-2">
+                                <button class="px-3 py-1 text-sm bg-primary-100 text-primary-800 rounded-full dark:bg-primary-900 dark:text-primary-200">
+                                    Cases
+                                </button>
+                                <button class="px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded-full dark:text-gray-400 dark:hover:bg-gray-700">
+                                    Alerts
+                                </button>
+                            </div>
+                        </div>
+                        <div id="geo-distribution" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                    <i class="fas fa-user-injured text-primary-500 mr-2"></i>
+                                    Recent Cases
+                                </h3>
+                                <a href="case_registration.html" class="text-primary-600 hover:text-primary-700 text-sm font-medium">View all</a>
+                            </div>
+                            <div id="recent-cases" class="space-y-3"></div>
+                        </div>
+                        <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-lg card-hover">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
+                                    <i class="fas fa-exclamation-triangle text-warning-500 mr-2"></i>
+                                    Recent Alerts
+                                </h3>
+                                <a href="alerts.html" class="text-primary-600 hover:text-primary-700 text-sm font-medium">View all</a>
+                            </div>
+                            <div id="recent-alerts-list" class="space-y-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/1.6.0/flowbite.min.js"></script>
+    <script>
+        // Initialize charts
+        let diseaseChartInstance, trendChartInstance;
+        function initializeCharts(diseaseData, trendData) {
+            const diseaseCtx = document.getElementById('diseaseChart').getContext('2d');
+            diseaseChartInstance = new Chart(diseaseCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: diseaseData.labels,
+                    datasets: [{
+                        data: diseaseData.data,
+                        backgroundColor: ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#8B5CF6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, padding: 20 }
+                        }
+                    }
+                }
+            });
+
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            trendChartInstance = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: trendData.labels,
+                    datasets: [
+                        {
+                            label: 'Cases',
+                            data: trendData.cases,
+                            borderColor: '#3B82F6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Resolved',
+                            data: trendData.resolved,
+                            borderColor: '#22C55E',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Dark mode toggle
+        function initializeThemeToggle() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const html = document.documentElement;
+            const currentTheme = localStorage.getItem('theme') || 'light';
+            if (currentTheme === 'dark') {
+                html.classList.add('dark');
+            }
+            themeToggle.addEventListener('click', () => {
+                html.classList.toggle('dark');
+                localStorage.setItem('theme', html.classList.contains('dark') ? 'dark' : 'light');
+            });
+        }
+
+        // Refresh functionality
+        function initializeRefresh() {
+            const refreshBtn = document.getElementById('refresh-btn');
+            const refreshIcon = document.getElementById('refresh-icon');
+            refreshBtn.addEventListener('click', async () => {
+                refreshIcon.classList.add('fa-spin');
+                await loadDashboard();
+                refreshIcon.classList.remove('fa-spin');
+                showNotification('Dashboard updated successfully!', 'success');
+            });
+        }
+
+        // Search functionality
+        function initializeSearch() {
+            const searchInput = document.getElementById('global-search');
+            searchInput.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase();
+                console.log('Searching for:', query);
+                // Add search logic if needed
+            });
+        }
+
+        // Notification system
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg transition-all duration-300 transform translate-x-full`;
+            const colors = {
+                success: 'bg-success-500 text-white',
+                error: 'bg-danger-500 text-white',
+                warning: 'bg-warning-500 text-white',
+                info: 'bg-primary-500 text-white'
+            };
+            notification.className += ` ${colors[type]}`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    <span>${message}</span>
+                    <button class="ml-4 text-white hover:text-gray-200" onclick="this.parentElement.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+            }, 100);
+            setTimeout(() => {
+                notification.classList.add('translate-x-full');
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+
+        // Load dashboard
+        async function loadDashboard() {
+            const loadingElement = document.getElementById('loading');
+            const dashboardElement = document.getElementById('dashboard');
+            try {
+                // Check session
+                const sessionResponse = await fetch('api.php?action=check_session');
+                const sessionData = await sessionResponse.json();
+                if (!sessionData.logged_in || sessionData.role !== 'HSA') {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                document.getElementById('user-name').textContent = sessionData.name;
+                document.getElementById('user-email').textContent = sessionData.email || 'hsa@ohss.org';
+
+                // Fetch dashboard stats
+                const statsResponse = await fetch('api.php?action=dashboard_stats');
+                const stats = await statsResponse.json();
+                if (stats.error) throw new Error(stats.error);
+                document.getElementById('total-cases').textContent = stats.totalCases;
+                document.getElementById('active-cases').textContent = stats.activeCases;
+                document.getElementById('active-alerts').textContent = stats.activeAlerts;
+                document.getElementById('lab-results').textContent = stats.labResults;
+                document.getElementById('pending-lab-results').textContent = stats.pendingLabResults;
+                document.getElementById('alert-count').textContent = stats.activeAlerts;
+                document.getElementById('total-cases-bar').style.width = `${Math.min(stats.totalCases / 2000 * 100, 100)}%`;
+                document.getElementById('active-cases-bar').style.width = `${Math.min(stats.activeCases / 200 * 100, 100)}%`;
+                document.getElementById('active-alerts-bar').style.width = `${Math.min(stats.activeAlerts / 50 * 100, 100)}%`;
+                document.getElementById('lab-results-bar').style.width = `${Math.min(stats.labResults / 500 * 100, 100)}%`;
+                document.getElementById('total-cases-trend').textContent = `+${Math.round(stats.totalCases * 0.12)}%`;
+                document.getElementById('active-cases-trend').textContent = `+${Math.round(stats.activeCases * 0.05)}%`;
+                document.getElementById('active-alerts-trend').textContent = `+${stats.activeAlerts}`;
+
+                // Fetch disease distribution
+                const diseaseResponse = await fetch('api.php?action=disease_distribution');
+                const diseaseData = await diseaseResponse.json();
+                if (diseaseData.error) throw new Error(diseaseData.error);
+
+                // Fetch cases trend
+                const period = document.getElementById('trend-period').value;
+                const trendResponse = await fetch(`api.php?action=cases_trend&period=${encodeURIComponent(period)}`);
+                const trendData = await trendResponse.json();
+                if (trendData.error) throw new Error(trendData.error);
+
+                // Fetch geographic distribution
+                const geoResponse = await fetch('api.php?action=geographic_distribution');
+                const geoData = await geoResponse.json();
+                if (geoData.error) throw new Error(geoData.error);
+                const geoContainer = document.getElementById('geo-distribution');
+                geoContainer.innerHTML = geoData.map(loc => `
+                    <div class="p-4 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium text-gray-900 dark:text-white">${loc.location}</h4>
+                            <span class="text-sm text-gray-500 dark:text-gray-400">Pop: ${loc.population.toLocaleString()}</span>
+                        </div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Cases: <strong class="text-gray-900 dark:text-white">${loc.cases}</strong></span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">Rate: <strong class="text-gray-900 dark:text-white">${loc.rate}/1000</strong></span>
+                        </div>
+                        <div class="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+                            <div class="bg-${loc.cases > 300 ? 'danger' : loc.cases > 200 ? 'warning' : 'success'}-600 h-2 rounded-full" style="width: ${Math.min(loc.cases / 500 * 100, 100)}%"></div>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Fetch recent cases
+                const casesResponse = await fetch('api.php?action=recent_cases');
+                const cases = await casesResponse.json();
+                if (cases.error) throw new Error(cases.error);
+                document.getElementById('recent-cases').innerHTML = cases.map(c => `
+                    <div class="flex items-center justify-between p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-100 dark:bg-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-900 rounded-full flex items-center justify-center mr-3">
+                                <i class="fas fa-user text-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-600 dark:text-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-400"></i>
+                            </div>
+                            <div>
+                                <p class="font-medium text-gray-900 dark:text-white">Patient #${c.id}</p>
+                                <p class="text-sm text-gray-500 dark:text-gray-400">${c.suspected_disease} • ${c.location}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="px-2 py-1 text-xs font-medium bg-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-100 text-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-800 rounded-full dark:bg-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-900 dark:text-${c.case_classification === 'Confirmed' ? 'danger' : 'primary'}-200">${c.case_classification}</span>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">${c.date_of_onset}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Fetch recent alerts
+                const alertsResponse = await fetch('api.php?action=recent_alerts');
+                const alerts = await alertsResponse.json();
+                if (alerts.error) throw new Error(alerts.error);
+                document.getElementById('recent-alerts').innerHTML = alerts.map(a => `
+                    <div class="px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 cursor-pointer">
+                        <div class="flex items-center">
+                            <div class="w-2 h-2 bg-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-500 rounded-full mr-3 pulse-ring"></div>
+                            <div class="flex-1">
+                                <p class="text-sm font-medium text-gray-900 dark:text-white">${a.title}</p>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">${a.location} • ${new Date(a.created_at).toLocaleString()}</p>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('recent-alerts-list').innerHTML = alerts.map(a => `
+                    <div class="flex items-start p-3 bg-gray-50 dark:bg-gray-700 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors cursor-pointer">
+                        <div class="w-2 h-2 bg-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-500 rounded-full mt-2 mr-3 pulse-ring"></div>
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between">
+                                <p class="font-medium text-gray-900 dark:text-white">${a.title}</p>
+                                <span class="px-2 py-1 text-xs font-medium bg-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-100 text-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-800 rounded-full dark:bg-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-900 dark:text-${a.priority === 'High' ? 'danger' : a.priority === 'Medium' ? 'warning' : 'success'}-200">${a.priority}</span>
+                            </div>
+                            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">${a.location} • ${new Date(a.created_at).toLocaleString()}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                // Initialize charts
+                if (diseaseChartInstance) diseaseChartInstance.destroy();
+                if (trendChartInstance) trendChartInstance.destroy();
+                initializeCharts(diseaseData, trendData);
+
+                loadingElement.style.display = 'none';
+                dashboardElement.style.display = 'block';
+                showNotification('Dashboard loaded successfully!', 'success');
+            } catch (error) {
+                console.error('Failed to load dashboard:', error);
+                loadingElement.innerHTML = '<p class="text-danger-500">Failed to load dashboard. Please try again.</p>';
+            }
+        }
+
+        // Update trend chart on period change
+        document.getElementById('trend-period').addEventListener('change', async () => {
+            const period = document.getElementById('trend-period').value;
+            const trendResponse = await fetch(`api.php?action=cases_trend&period=${encodeURIComponent(period)}`);
+            const trendData = await trendResponse.json();
+            if (trendData.error) {
+                showNotification('Failed to update trend chart', 'error');
+                return;
+            }
+            if (trendChartInstance) {
+                trendChartInstance.data.labels = trendData.labels;
+                trendChartInstance.data.datasets[0].data = trendData.cases;
+                trendChartInstance.data.datasets[1].data = trendData.resolved;
+                trendChartInstance.update();
+            }
+        });
+
+        // Logout function
+        async function logout() {
+            showNotification('Signing out...', 'info');
+            await fetch('api.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: 'action=logout'
+            });
+            window.location.href = 'login.html';
+        }
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeThemeToggle();
+            initializeRefresh();
+            initializeSearch();
+            loadDashboard();
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-fade-in');
+                    }
+                });
+            }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+            document.querySelectorAll('.card-hover').forEach(card => observer.observe(card));
+        });
+    </script>
+</body>
+</html>
